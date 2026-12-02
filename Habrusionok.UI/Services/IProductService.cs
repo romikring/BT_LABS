@@ -11,7 +11,7 @@ public interface IProductService
     /// <param name="categoryNormalizedName">нормализованное имя категории для фильтрации</param>
     /// <param name="pageNo">номер страницы списка</param>
     /// <returns></returns>
-    public Task<ResponseData<ListModel<Dish>>> GetProductListAsync(string? categoryNormalizedName, int pageNo = 1);
+    public Task<ResponseData<ProductListModel<Dish>>> GetProductListAsync(string? categoryNormalizedName, int pageNo = 1);
 
     /// <summary>
     /// Поиск объекта по Id

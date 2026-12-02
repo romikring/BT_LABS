@@ -1,6 +1,6 @@
 namespace Habrusionok.Domain.Models;
 
-public class ListModel<T>
+public class ProductListModel<T>
 {
     // запрошенный список объектов
     public List<T> Items { get; set; } = new();
