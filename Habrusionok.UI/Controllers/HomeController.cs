@@ -23,7 +23,7 @@ public class HomeController : Controller
 
     public IActionResult Index()
     {
-        ViewData["text"] = "Лабораторная работа №2";
+        ViewData["text"] = "Лабораторная работа №4";
 
         SelectList data = new SelectList(_listData, "Id", "Name");
         return View(data);
