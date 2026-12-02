@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Habrusionok.Domain.Entities;
 using Habrusionok.Domain.Models;
 
@@ -45,8 +46,46 @@ GetProductListAsync(string? categoryNormalizedName, int pageNo = 1)
         throw new NotImplementedException();
     }
 
-    public Task<ResponseData<Dish>> CreateProductAsync(Dish product, IFormFile? formFile)
+    public async Task<ResponseData<Dish>> CreateProductAsync(Dish product, IFormFile?
+formFile)
     {
-        throw new NotImplementedException();
+        var serializerOptions = new JsonSerializerOptions()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        var responseData = new ResponseData<Dish>();
+
+        var response = await httpClient.PostAsJsonAsync(httpClient.BaseAddress,
+product);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            responseData.Success = false;
+            responseData.ErrorMessage = $"Не удалось создать объект: {response.StatusCode}";
+            return responseData;
+        }
+        if (formFile != null)
+        {
+            var dish = await response.Content.ReadFromJsonAsync<Dish>();
+            var request = new HttpRequestMessage
+            {
+                Method = HttpMethod.Post,
+                RequestUri = new Uri($"{httpClient.BaseAddress.AbsoluteUri.TrimEnd('/')}/{dish.Id}")
+            };
+
+            var content = new MultipartFormDataContent();
+            var streamContent = new StreamContent(formFile.OpenReadStream());
+            content.Add(streamContent, "image", formFile.FileName);
+            request.Content = content;
+            response = await httpClient.SendAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                responseData.Success = false;
+                responseData.ErrorMessage = $"Не удалось сохранить изображение: {response.StatusCode}";
+            }
+        }
+        return responseData;
     }
 }
