@@ -30,8 +30,20 @@ builder.Services.AddAuthorization(opt =>
 builder.Services.AddSingleton<IEmailSender, NoOpEmailSender>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICategoryService, MemoryCategoryService>();
-builder.Services.AddScoped<IProductService, MemoryProductService>();
+builder.Services.AddHttpClient<IProductService, ApiProductService>(opt
+   => opt.BaseAddress = new Uri("https://localhost:7002/api/dishes/"))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    });
+builder.Services.AddHttpClient<ICategoryService, ApiCategoryService>(opt
+   => opt.BaseAddress = new
+   Uri("https://localhost:7002/api/categories/"))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    });
+
 
 var app = builder.Build();
 

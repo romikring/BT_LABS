@@ -1,0 +1,133 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Habrusionok.API.Data;
+using Habrusionok.Domain.Entities;
+using Habrusionok.Domain.Models;
+
+namespace Habrusionok.API.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class DishesController : ControllerBase
+{
+    private readonly AppDbContext _context;
+
+    public DishesController(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    // GET: api/Dishes
+    [HttpGet]
+    public async Task<ActionResult<ResponseData<ProductListModel<Dish>>>> GetDishes(
+                    string? category,
+                    int pageNo = 1,
+                    int pageSize = 3)
+    {
+        var result = new ResponseData<ProductListModel<Dish>>();
+        var data = _context.Dishes
+            .Include(d => d.Category)
+            .Where(d => String.IsNullOrEmpty(category)
+                    || d.Category.NormalizedName.Equals(category));
+
+        int totalPages = (int)Math.Ceiling(data.Count() / (double)pageSize);
+        if (totalPages > 0 && pageNo > totalPages)
+            pageNo = totalPages;
+
+        var listData = new ProductListModel<Dish>()
+        {
+            Items = await data
+                            .Skip((pageNo - 1) * pageSize)
+                            .Take(pageSize)
+                            .ToListAsync(),
+            CurrentPage = pageNo,
+            TotalPages = totalPages
+        };
+        result.Data = listData;
+
+        if (data.Count() == 0)
+        {
+            result.Success = false;
+            result.ErrorMessage = "Нет объектов в выбранной категории";
+        }
+
+        return result;
+    }
+
+    // GET: api/Dishes/5
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Dish>> GetDish(int id)
+    {
+        var dish = await _context.Dishes
+            .Include(d => d.Category)
+            .FirstOrDefaultAsync(d => d.Id == id);
+
+        if (dish == null)
+        {
+            return NotFound();
+        }
+
+        return dish;
+    }
+
+    // PUT: api/Dishes/5
+    [HttpPut("{id}")]
+    public async Task<IActionResult> PutDish(int id, Dish dish)
+    {
+        if (id != dish.Id)
+        {
+            return BadRequest();
+        }
+
+        _context.Entry(dish).State = EntityState.Modified;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!DishExists(id))
+            {
+                return NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        return NoContent();
+    }
+
+    // POST: api/Dishes
+    [HttpPost]
+    public async Task<ActionResult<Dish>> PostDish(Dish dish)
+    {
+        _context.Dishes.Add(dish);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction("GetDish", new { id = dish.Id }, dish);
+    }
+
+    // DELETE: api/Dishes/5
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteDish(int id)
+    {
+        var dish = await _context.Dishes.FindAsync(id);
+        if (dish == null)
+        {
+            return NotFound();
+        }
+
+        _context.Dishes.Remove(dish);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    private bool DishExists(int id)
+    {
+        return _context.Dishes.Any(e => e.Id == id);
+    }
+}

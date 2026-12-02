@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Habrusionok.Domain.Entities;
 
 public class Dish
@@ -11,6 +9,5 @@ public class Dish
     public string? Image { get; set; }
 
     public int CategoryId { get; set; }
-    [JsonIgnore]
     public Category? Category { get; set; }
 }
